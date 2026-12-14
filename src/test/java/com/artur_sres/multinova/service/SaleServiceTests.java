@@ -22,6 +22,28 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class SaleServiceTests {
+    @org.junit.jupiter.api.Test
+    void partialPaymentIsLinkedToSaleAndReducesBalance() {
+        var sales = mock(SaleRepository.class);
+        var customers = mock(CustomerRepository.class);
+        var products = mock(ProductRepository.class);
+        var auth = mock(AuthenticatedUserProvider.class);
+        var user = new User(); user.setId(1L); when(auth.getCurrentUser()).thenReturn(user);
+        var customer = new Customer(); customer.setDebtBalance(new BigDecimal("5.00"));
+        when(customers.findByIdAndUserId(2L, 1L)).thenReturn(Optional.of(customer));
+        var product = new Product(); product.setStock(2);
+        when(products.findByIdAndUserIdAndDeletedAtIsNull(3L, 1L)).thenReturn(Optional.of(product));
+        when(sales.save(any())).thenAnswer(call -> call.getArgument(0));
+        var item = new SaleItemRequestDTO(); item.setProductId(3L); item.setQuantity(1); item.setUnitPrice(new BigDecimal("40.00"));
+        var request = new SaleRequestDTO(); request.setCustomerId(2L); request.setItems(List.of(item)); request.setInitialPayment(new BigDecimal("10.00"));
+        new SaleService(sales, auth, customers, products, mock(SaleMapper.class)).create(request);
+        var capture = org.mockito.ArgumentCaptor.forClass(Sale.class);
+        verify(sales).save(capture.capture());
+        var payment = capture.getValue().getInitialPayment();
+        assertEquals(new BigDecimal("10.00"), payment.getAmount());
+        assertSame(capture.getValue(), payment.getSale());
+        assertEquals(new BigDecimal("35.00"), customer.getDebtBalance());
+    }
     @ParameterizedTest
     @ValueSource(strings = {"AMOUNT", "PERCENTAGE"})
     void discountedSaleAndCancellationUseNetTotal(String discountType) {

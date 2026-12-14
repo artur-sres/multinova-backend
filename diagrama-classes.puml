@@ -1,0 +1,155 @@
+@startuml
+title Multinova - Diagrama de classes do domínio
+skinparam classAttributeIconSize 0
+hide empty members
+
+class User {
+  - id: Long
+  - name: String
+  - email: String
+  - password: String
+  - createdAt: LocalDateTime
+  - isVerified: Boolean
+}
+class UserVerificationCode {
+  - id: Long
+  - code: String
+  - purpose: String
+  - expiresAt: LocalDateTime
+  - createdAt: LocalDateTime
+}
+class Brand {
+  - id: Long
+  - name: String
+}
+class Category {
+  - id: Long
+  - name: String
+}
+class Product {
+  - id: Long
+  - brandCode: String
+  - name: String
+  - description: String
+  - imageKey: String
+  - imageUrl: String
+  - stock: int
+  - createdAt: LocalDateTime
+  - updatedAt: LocalDateTime
+  - deletedAt: LocalDateTime
+  + addToStock(quantity: int): void
+}
+class Price {
+  - id: Long
+  - purchasePrice: BigDecimal
+  - salePrice: BigDecimal
+  - createdAt: LocalDateTime
+}
+class Customer {
+  - id: Long
+  - version: Long
+  - name: String
+  - address: String
+  - phone: String
+  - birthDate: LocalDate
+  - imageKey: String
+  - photoUrl: String
+  - preferences: String
+  - debtBalance: BigDecimal
+  - createdAt: LocalDateTime
+  - updatedAt: LocalDateTime
+}
+class CustomerPayment {
+  - id: Long
+  - paidAt: LocalDateTime
+  - amount: BigDecimal
+}
+class Sale {
+  - id: Long
+  - totalAmount: BigDecimal
+  - saleDate: LocalDateTime
+  - createdAt: LocalDateTime
+  - updatedAt: LocalDateTime
+  - status: SaleStatus
+  + addItem(saleItem: SaleItem): void
+  + addToTotalAmount(amount: BigDecimal): void
+}
+class SaleItem {
+  - id: Long
+  - quantity: Integer
+  - unitPrice: BigDecimal
+  - subtotal: BigDecimal
+  - productName: String
+  - discountType: DiscountType
+  - discountValue: BigDecimal
+  - discountAmount: BigDecimal
+}
+class StockPurchase {
+  - id: Long
+  - entryType: StockEntryType
+  - totalAmount: BigDecimal
+  - purchaseDate: LocalDateTime
+  - createdAt: LocalDateTime
+  - updatedAt: LocalDateTime
+  + addItem(stockPurchaseItem: StockPurchaseItem): void
+  + addToTotalAmount(amount: BigDecimal): void
+}
+class StockPurchaseItem {
+  - id: Long
+  - quantity: Integer
+  - unitCost: BigDecimal
+  - subtotal: BigDecimal
+}
+class Bill {
+  - id: Long
+  - name: String
+  - description: String
+  - amount: BigDecimal
+  - dueDate: LocalDate
+  - status: BillStatus
+  - paidAt: LocalDateTime
+  - createdAt: LocalDateTime
+  - updatedAt: LocalDateTime
+}
+
+enum SaleStatus {
+  COMPLETED
+  CANCELLED
+}
+enum DiscountType {
+  NONE
+  PERCENTAGE
+  AMOUNT
+}
+enum StockEntryType {
+  ADJUSTMENT
+  PAID
+  PENDING
+}
+enum BillStatus {
+  PENDING
+  PAID
+}
+
+User "1" -- "0..*" UserVerificationCode
+User "1" -- "0..*" Brand
+User "1" -- "0..*" Category
+User "1" -- "0..*" Product
+User "1" -- "0..*" Customer
+User "1" -- "0..*" Sale
+User "1" -- "0..*" StockPurchase
+User "1" -- "0..*" Bill
+Brand "0..1" -- "0..*" Product
+Category "0..1" -- "0..*" Product
+Product "1" -- "0..*" Price
+Customer "1" -- "0..*" CustomerPayment
+Customer "1" -- "0..*" Sale
+Sale "1" *-- "0..*" SaleItem : items
+Product "1" -- "0..*" SaleItem
+StockPurchase "1" *-- "0..*" StockPurchaseItem : items
+Product "1" -- "0..*" StockPurchaseItem
+Sale ..> SaleStatus
+SaleItem ..> DiscountType
+StockPurchase ..> StockEntryType
+Bill ..> BillStatus
+@enduml

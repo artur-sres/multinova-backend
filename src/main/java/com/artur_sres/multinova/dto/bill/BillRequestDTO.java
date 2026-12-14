@@ -9,6 +9,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class BillRequestDTO {
+    @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(120)
+    private int installments = 1;
+    public int getInstallments() { return installments; }
+    public void setInstallments(int installments) { this.installments = installments; }
     @NotBlank(message = "Name is required.")
     private String name;
 

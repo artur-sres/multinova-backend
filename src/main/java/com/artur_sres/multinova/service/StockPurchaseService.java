@@ -77,15 +77,11 @@ public class StockPurchaseService {
 
         StockPurchase saved = stockPurchaseRepository.save(stockPurchase);
         if (dto.getEntryType() == StockEntryType.PENDING) {
-            Bill bill = new Bill();
-            bill.setUser(currentUser);
-            bill.setName("Compra de estoque #" + saved.getId());
-            bill.setDescription("Entrada de estoque a prazo. " + saved.getItems().stream()
+            String description = "Entrada de estoque a prazo. " + saved.getItems().stream()
                     .map(item -> item.getQuantity() + " x " + item.getProduct().getName())
-                    .collect(Collectors.joining(", ")));
-            bill.setAmount(saved.getTotalAmount());
-            bill.setDueDate(dto.getDueDate());
-            billRepository.save(bill);
+                    .collect(Collectors.joining(", "));
+            for (Bill bill : BillInstallments.create(currentUser, "Compra de estoque #" + saved.getId(), description,
+                    saved.getTotalAmount(), dto.getDueDate(), dto.getInstallments())) billRepository.save(bill);
         }
         return stockPurchaseMapper.toResponseDTO(saved);
     }

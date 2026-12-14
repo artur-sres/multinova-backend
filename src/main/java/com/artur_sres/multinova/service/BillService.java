@@ -38,14 +38,10 @@ public class BillService {
     public BillResponseDTO create(BillRequestDTO dto) {
         User currentUser = authenticatedUserProvider.getCurrentUser();
 
-        Bill bill = new Bill();
-        bill.setUser(currentUser);
-        bill.setName(dto.getName());
-        bill.setDescription(dto.getDescription());
-        bill.setAmount(dto.getAmount());
-        bill.setDueDate(dto.getDueDate());
-
-        return billMapper.toResponseDTO(billRepository.save(bill));
+        var bills = BillInstallments.create(currentUser, dto.getName(), dto.getDescription(), dto.getAmount(), dto.getDueDate(), dto.getInstallments());
+        Bill first = billRepository.save(bills.getFirst());
+        for (int i = 1; i < bills.size(); i++) billRepository.save(bills.get(i));
+        return billMapper.toResponseDTO(first);
     }
 
     public BillResponseDTO searchById(Long id) {

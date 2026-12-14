@@ -10,6 +10,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 public class StockPurchaseRequestDTO {
+    @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(120)
+    private int installments = 1;
+    public int getInstallments() { return installments; }
+    public void setInstallments(int installments) { this.installments = installments; }
     @NotNull
     private StockEntryType entryType = StockEntryType.ADJUSTMENT;
     private LocalDate dueDate;

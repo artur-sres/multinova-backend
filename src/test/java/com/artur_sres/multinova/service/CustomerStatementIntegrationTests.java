@@ -27,7 +27,7 @@ class CustomerStatementIntegrationTests {
             Long sale = jdbc.queryForObject("INSERT INTO sales(user_id,customer_id,total_amount) VALUES (?,?,30) RETURNING id", Long.class, userId, customer);
             jdbc.update("INSERT INTO sale_items(sale_id,product_id,quantity,unit_price,subtotal) VALUES (?,?,2,15,30)", sale, product);
             jdbc.update("UPDATE customers SET debt_balance=55 WHERE id=?", customer);
-            Long payment = jdbc.queryForObject("INSERT INTO customer_payments(customer_id,amount,paid_at) VALUES (?,10,'2026-01-01 12:00:00') RETURNING id", Long.class, customer);
+            Long payment = jdbc.queryForObject("INSERT INTO customer_payments(customer_id,sale_id,amount,paid_at) VALUES (?,?,10,'2026-01-01 12:00:00') RETURNING id", Long.class, customer, sale);
             jdbc.update("UPDATE customers SET name='Cliente renomeado', debt_balance=45 WHERE id=?", customer);
             jdbc.update("UPDATE products SET name='Caderno renomeado' WHERE id=?", product);
             var auth = mock(AuthenticatedUserProvider.class);
@@ -46,6 +46,8 @@ class CustomerStatementIntegrationTests {
             assertEquals(payment.longValue(), paid.sourceId());
             assertEquals(new BigDecimal("45.00"), paid.balance());
             assertEquals("REGISTRADO", service.saleReceipt(sale).status());
+            assertEquals(new BigDecimal("10.00"), service.saleReceipt(sale).salePayment());
+            assertFalse(service.saleReceipt(sale).salePaymentReversed());
             assertEquals(new BigDecimal("45.00"), service.saleReceipt(sale).currentBalance());
             assertEquals("Cliente renomeado", service.saleReceipt(sale).customerName());
             var export = service.export(customer, 1);
@@ -58,6 +60,7 @@ class CustomerStatementIntegrationTests {
             assertThrows(ResponseStatusException.class, () -> service.export(customer, 0));
             assertThrows(ResponseStatusException.class, () -> service.export(customer, 501));
             service.reverse(customer, paid.id(), "Lançamento duplicado");
+            assertTrue(service.saleReceipt(sale).salePaymentReversed());
             assertEquals("ESTORNADO", service.receipt(customer, paid.id()).status());
             assertTrue(service.receipt(customer, paid.id()).entry().reversalDescription().contains("Lançamento duplicado"));
             assertThrows(ResponseStatusException.class, () -> service.reverse(customer, paid.id(), "Duplicado"));

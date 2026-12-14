@@ -29,7 +29,7 @@ public class CustomerStatementService {
         }
     }
     public record Receipt(String reference, String issuer, String status, LocalDateTime issuedAt, BigDecimal balanceBefore,
-                          BigDecimal currentBalance, String customerName, Entry entry) {}
+                          BigDecimal currentBalance, String customerName, Entry entry, BigDecimal salePayment, boolean salePaymentReversed) {}
     public record Export(String kind, String reference, String issuer, String customerName, LocalDateTime issuedAt,
                          BigDecimal currentBalance, List<Entry> items, boolean hasMore, int limit) {}
     public record Page(List<Entry> items, boolean hasMore, int page) {}
@@ -101,9 +101,22 @@ public class CustomerStatementService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Comprovantes disponíveis para compras e pagamentos.");
         String status = entry.reversed() ? "ESTORNADO" : "CANCELLED".equals(entry.saleStatus()) ? "CANCELADO" : "REGISTRADO";
         var customer = jdbc.queryForMap("SELECT name, COALESCE(debt_balance, 0) AS balance FROM customers WHERE id = ?", customerId);
+        BigDecimal salePayment = null;
+        boolean salePaymentReversed = false;
+        if (entry.type().equals("SALE")) {
+            var payments = jdbc.queryForList("""
+                    SELECT p.amount, EXISTS(SELECT 1 FROM customer_ledger l JOIN customer_ledger r ON r.reversed_entry_id = l.id
+                        WHERE l.type = 'PAYMENT' AND l.source_id = p.id AND l.customer_id = p.customer_id) AS reversed
+                    FROM customer_payments p WHERE p.sale_id = ? AND p.customer_id = ?
+                    """, entry.sourceId(), customerId);
+            if (!payments.isEmpty()) {
+                salePayment = (BigDecimal) payments.getFirst().get("amount");
+                salePaymentReversed = Boolean.TRUE.equals(payments.getFirst().get("reversed"));
+            }
+        }
         return new Receipt((entry.type().equals("SALE") ? "COMPRA-" : "PAGAMENTO-") + entry.sourceId(),
                 auth.getCurrentUser().getName(), status, LocalDateTime.now(), entry.balanceBefore(),
-                (BigDecimal) customer.get("balance"), (String) customer.get("name"), entry);
+                (BigDecimal) customer.get("balance"), (String) customer.get("name"), entry, salePayment, salePaymentReversed);
     }
 
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)

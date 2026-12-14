@@ -22,10 +22,27 @@ public class HistoryService {
     public HistoryService(JdbcTemplate jdbc, AuthenticatedUserProvider auth) { this.jdbc = jdbc; this.auth = auth; }
     public record Page(List<Entry> items, boolean hasMore, int page) {}
 
+    static String visualFilter(String category) {
+        var predicates = new ArrayList<String>();
+        for (String tone : category.substring("visual:".length()).split(",", -1)) {
+            String predicate = switch (tone) {
+                case "income" -> "type IN ('CASH_ENTRY','CUSTOMER_PAYMENT')";
+                case "expense" -> "type IN ('BILL_PAID','STOCK_PURCHASE','CASH_EXIT','CUSTOMER_PAYMENT_REVERSED','BILL_CREATED')";
+                case "stock" -> "type IN ('STOCK_ENTRY','SALE_CREATED','SALE_CANCELLED')";
+                case "debt" -> "type IN ('CUSTOMER_DEBT','CUSTOMER_INITIAL_DEBT','CUSTOMER_DEBT_REVERSED','CUSTOMER_INITIAL_DEBT_REVERSED')";
+                case "record" -> "type NOT IN ('CASH_ENTRY','CUSTOMER_PAYMENT','BILL_PAID','STOCK_PURCHASE','CASH_EXIT','CUSTOMER_PAYMENT_REVERSED','BILL_CREATED','STOCK_ENTRY','SALE_CREATED','SALE_CANCELLED','CUSTOMER_DEBT','CUSTOMER_INITIAL_DEBT','CUSTOMER_DEBT_REVERSED','CUSTOMER_INITIAL_DEBT_REVERSED')";
+                default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Categoria inválida.");
+            };
+            if (!predicates.contains(predicate)) predicates.add(predicate);
+        }
+        return "(" + String.join(" OR ", predicates) + ")";
+    }
+
     public Page search(String category, String search, LocalDate from, LocalDate to, int page) {
         if (page < 0 || page > 1000000 || search.length() > 255 || (from != null && to != null && from.isAfter(to)))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Filtros inválidos.");
-        String types = switch (category) {
+        String visual = category.startsWith("visual:") ? visualFilter(category) : null;
+        String types = visual != null ? "" : switch (category) {
             case "all" -> "";
             case "income" -> "'CASH_ENTRY','CUSTOMER_PAYMENT'";
             case "expense" -> "'BILL_PAID','STOCK_PURCHASE','CASH_EXIT','CUSTOMER_PAYMENT_REVERSED'";
@@ -38,6 +55,7 @@ public class HistoryService {
         };
         var sql = new StringBuilder("SELECT * FROM operation_history WHERE user_id = ?");
         var args = new ArrayList<Object>(); args.add(auth.getCurrentUser().getId());
+        if (visual != null) sql.append(" AND ").append(visual);
         if (!types.isEmpty()) sql.append(" AND type IN (").append(types).append(")");
         if (!search.isBlank()) { sql.append(" AND strpos(lower(title), lower(?)) > 0"); args.add(search.trim()); }
         if (from != null) { sql.append(" AND occurred_at >= ?"); args.add(from.atStartOfDay()); }

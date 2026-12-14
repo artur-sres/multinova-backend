@@ -8,6 +8,11 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public class SaleRequestDTO {
+    @jakarta.validation.constraints.DecimalMin("0.00")
+    @jakarta.validation.constraints.Digits(integer = 8, fraction = 2)
+    private java.math.BigDecimal initialPayment = java.math.BigDecimal.ZERO;
+    public java.math.BigDecimal getInitialPayment() { return initialPayment; }
+    public void setInitialPayment(java.math.BigDecimal value) { this.initialPayment = value; }
 
     @NotNull(message = "Customer is required.")
     private Long customerId;

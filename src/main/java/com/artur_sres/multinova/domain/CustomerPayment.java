@@ -15,6 +15,12 @@ public class CustomerPayment {
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sale_id")
+    private Sale sale;
+    public Sale getSale() { return sale; }
+    public void setSale(Sale sale) { this.sale = sale; }
+
     @Column(name = "paid_at", nullable = false)
     private LocalDateTime paidAt;
 

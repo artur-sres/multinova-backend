@@ -18,6 +18,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -92,9 +95,20 @@ public class SaleService {
             sale.addItem(saleItem);
         }
 
+        BigDecimal initialPayment = dto.getInitialPayment() == null ? BigDecimal.ZERO : dto.getInitialPayment();
+        if (initialPayment.signum() < 0 || initialPayment.scale() > 2 || initialPayment.compareTo(sale.getTotalAmount()) > 0 || initialPayment.compareTo(new BigDecimal("99999999.99")) > 0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O valor recebido deve estar entre zero e o total da venda.");
+        if (initialPayment.signum() > 0) {
+            CustomerPayment payment = new CustomerPayment();
+            payment.setCustomer(currentCustomer);
+            payment.setSale(sale);
+            payment.setAmount(initialPayment);
+            payment.setPaidAt(LocalDateTime.now());
+            sale.setInitialPayment(payment);
+        }
         BigDecimal debtBalance = currentCustomer.getDebtBalance() != null
                 ? currentCustomer.getDebtBalance() : BigDecimal.ZERO;
-        currentCustomer.setDebtBalance(debtBalance.add(sale.getTotalAmount()));
+        currentCustomer.setDebtBalance(debtBalance.add(sale.getTotalAmount()).subtract(initialPayment));
 
         Sale saved = saleRepository.save(sale);
 

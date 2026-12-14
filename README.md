@@ -25,6 +25,8 @@ Backend REST do **MultiNova**, um sistema de gestão para pequenos negócios. A 
 - Clientes, pagamentos, débitos e extrato com reversão de lançamentos.
 - Vendas com itens, desconto por item e cancelamento.
 - Contas a pagar, entradas e saídas de caixa.
+- Despesas e compras de estoque a prazo parceladas mensalmente, com divisão do valor total em centavos.
+- Recebimento parcial ou integral no registro da venda, incluído no comprovante.
 - Resumo financeiro por período e histórico de operações.
 - Comprovantes de venda/pagamento e exportação do extrato do cliente.
 - Upload privado de imagens de produtos e clientes.
@@ -125,7 +127,7 @@ Todos os endpoints desta tabela, exceto os de autenticação/cadastro acima, req
 
 | Área | Endpoints principais |
 | --- | --- |
-| Usuários | `GET/PATCH /users/{id}` |
+| Usuários | `GET/PATCH /users/{id}`; `GET/PATCH /users/me` para consultar o perfil e alterar o nome da conta autenticada |
 | Marcas e categorias | `POST/GET /brands`, `GET/PUT/DELETE /brands/{id}`; mesma estrutura para `/categories` |
 | Produtos | `POST/GET /products`, `GET/PATCH/DELETE /products/{id}` |
 | Preços | `POST/GET /products/{productId}/prices`, `GET /products/{productId}/prices/current` |
@@ -185,6 +187,8 @@ Uma entrada de estoque aceita `entryType` `ADJUSTMENT`, `PAID` ou `PENDING`. Par
 - Entradas `PAID` e contas pagas entram no cálculo financeiro pela data de pagamento; entradas `ADJUSTMENT` e `PENDING` não reduzem o caixa imediatamente.
 - Uma venda reduz o estoque e atualiza o saldo do cliente; cancelar a venda reverte esses efeitos.
 - Pagamentos de clientes são aplicados ao saldo geral, não a uma venda específica.
+- O recebimento informado na venda é registrado junto dela e identificado no comprovante. Ao cancelar a venda, o pagamento permanece na conta do cliente; caso necessário, estorne-o pelo extrato.
+- Parcelas vencem no mesmo dia da primeira parcela; em meses sem esse dia, vencem no último dia do mês. Cada parcela pode ser paga ou excluída individualmente.
 - O extrato mantém snapshots de nome e itens. Alterações posteriores no cadastro não reescrevem o histórico.
 - O histórico de operações é gravado por triggers PostgreSQL na mesma transação da operação de origem; uma transação revertida não deixa evento registrado.
 

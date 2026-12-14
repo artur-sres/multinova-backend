@@ -43,6 +43,11 @@ public class Sale {
     @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SaleItem> items = new ArrayList<>();
 
+    @OneToOne(mappedBy = "sale", cascade = CascadeType.ALL)
+    private CustomerPayment initialPayment;
+    public CustomerPayment getInitialPayment() { return initialPayment; }
+    public void setInitialPayment(CustomerPayment payment) { this.initialPayment = payment; }
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
