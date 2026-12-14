@@ -6,6 +6,10 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "user_verification_codes")
 public class UserVerificationCode {
+    @Column(name = "failed_attempts", nullable = false)
+    private int failedAttempts;
+    public int getFailedAttempts() { return failedAttempts; }
+    public void recordFailedAttempt() { failedAttempts++; }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

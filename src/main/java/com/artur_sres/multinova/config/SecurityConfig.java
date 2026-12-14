@@ -1,6 +1,7 @@
 package com.artur_sres.multinova.config;
 
 import com.artur_sres.multinova.security.JwtAuthFilter;
+import com.artur_sres.multinova.security.AuthRateLimitFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -66,6 +67,7 @@ public class SecurityConfig {
         );
 
         http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(new AuthRateLimitFilter(), JwtAuthFilter.class);
 
         return http.build();
     }

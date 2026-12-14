@@ -3,6 +3,7 @@ package com.artur_sres.multinova.dto.auth;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import com.artur_sres.multinova.validation.ValidPassword;
 
 public class ResetPasswordRequestDTO {
     @NotBlank(message = "Email is required.")
@@ -13,8 +14,7 @@ public class ResetPasswordRequestDTO {
     @Size(min = 5, max = 5, message = "Verification code must be 5 characters long.")
     private String code;
 
-    @NotBlank(message = "New password is required.")
-    @Size(min = 8, message = "New password must be at least 8 characters long.")
+    @ValidPassword
     private String newPassword;
 
     public String getEmail() { return email; }

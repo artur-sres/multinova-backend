@@ -11,6 +11,8 @@ import java.util.List;
 @Entity
 @Table(name = "sales")
 public class Sale {
+    @Version
+    private Long version;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -2,6 +2,7 @@ package com.artur_sres.multinova.security;
 
 import com.artur_sres.multinova.domain.User;
 import com.artur_sres.multinova.service.JwtService;
+import com.artur_sres.multinova.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,9 +19,11 @@ import java.util.Collections;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
-    public JwtAuthFilter(JwtService jwtService) {
+    public JwtAuthFilter(JwtService jwtService, UserRepository userRepository) {
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -36,16 +39,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String token = authHeader.substring(7);
 
-        if (jwtService.isTokenValid(token)) {
-            User user = new User();
-            user.setEmail(jwtService.extractEmail(token));
-            user.setId(jwtService.extractId(token));
-
-            UsernamePasswordAuthenticationToken authToken =
-                    new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
-
-            SecurityContextHolder.getContext().setAuthentication(authToken);
-        }
+        jwtService.verifiedClaims(token).ifPresent(claims -> {
+            userRepository.findById(claims.get("id", Long.class))
+                    .filter(user -> user.getTokenVersion() == claims.get("version", Long.class))
+                    .filter(user -> Boolean.TRUE.equals(user.getIsVerified()))
+                    .ifPresent(user -> {
+                        UsernamePasswordAuthenticationToken authToken =
+                                new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
+                        SecurityContextHolder.getContext().setAuthentication(authToken);
+                    });
+        });
 
         filterChain.doFilter(request, response);
     }

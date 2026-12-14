@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
 // Uniqueness for active products is enforced by the partial index in Flyway.
 @Table(name = "products")
 public class Product {
+    @Version
+    private Long version;
 
     @Column(name = "image_key", length = 100)
     private String imageKey;

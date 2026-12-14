@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.Optional;
 
 @Service
 public class JwtService {
@@ -27,6 +28,7 @@ public class JwtService {
         return Jwts.builder()
                 .subject(user.getEmail())
                 .claim("id", user.getId())
+                .claim("version", user.getTokenVersion())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(key)
@@ -47,6 +49,19 @@ public class JwtService {
             return true;
         } catch (JwtException e) {
             return false;
+        }
+    }
+
+    public Optional<Claims> verifiedClaims(String token) {
+        try {
+            Claims claims = getClaims(token);
+            if (claims.getSubject() == null || claims.get("id", Long.class) == null
+                    || claims.get("version", Long.class) == null) {
+                return Optional.empty();
+            }
+            return Optional.of(claims);
+        } catch (JwtException | IllegalArgumentException e) {
+            return Optional.empty();
         }
     }
 

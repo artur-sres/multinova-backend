@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
 
 @Service
 public class AuthService {
+    private static final int MAX_CODE_ATTEMPTS = 5;
 
     private final UserRepository userRepository;
     private final UserVerificationCodeRepository userVerificationCodeRepository;
@@ -55,17 +56,22 @@ public class AuthService {
         return new LoginResponseDTO(token);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = InvalidVerificationCodeException.class)
     public LoginResponseDTO verify(VerifyRequestDTO dto) {
         User user = userRepository.findByEmail(dto.email)
-                .orElseThrow(() -> new InvalidVerificationCodeException("Invalid or expired verification code."));
+                .orElseThrow(() -> new InvalidVerificationCodeException("Código inválido, expirado ou bloqueado. Confira o código ou solicite outro."));
 
-        var verificationCode = userVerificationCodeRepository.findByUserIdAndPurpose(user.getId(), "ACCOUNT_VERIFICATION")
-                .orElseThrow(() -> new InvalidVerificationCodeException("Invalid or expired verification code."));
+        var verificationCode = userVerificationCodeRepository.findLockedByUserIdAndPurpose(user.getId(), "ACCOUNT_VERIFICATION")
+                .orElseThrow(() -> new InvalidVerificationCodeException("Código inválido, expirado ou bloqueado. Confira o código ou solicite outro."));
 
-        if (!verificationCode.getExpiresAt().isAfter(LocalDateTime.now())
-                || !passwordEncoder.matches(dto.code, verificationCode.getCode())) {
-            throw new InvalidVerificationCodeException("Invalid or expired verification code.");
+        if (!verificationCode.getExpiresAt().isAfter(LocalDateTime.now())) {
+            userVerificationCodeRepository.delete(verificationCode);
+            throw new InvalidVerificationCodeException("Código inválido, expirado ou bloqueado. Confira o código ou solicite outro.");
+        }
+        if (!passwordEncoder.matches(dto.code, verificationCode.getCode())) {
+            verificationCode.recordFailedAttempt();
+            if (verificationCode.getFailedAttempts() >= MAX_CODE_ATTEMPTS) userVerificationCodeRepository.delete(verificationCode);
+            throw new InvalidVerificationCodeException("Código inválido, expirado ou bloqueado. Confira o código ou solicite outro.");
         }
 
         user.setIsVerified(true);
@@ -99,22 +105,25 @@ public class AuthService {
     @Transactional(noRollbackFor = InvalidCredentialsException.class)
     public void resetPassword(ResetPasswordRequestDTO dto) {
         User user = userRepository.findByEmail(dto.getEmail())
-                .orElseThrow(() -> new com.artur_sres.multinova.exception.UserNotFoundException("User not found."));
+                .orElseThrow(() -> new InvalidCredentialsException("Código inválido, expirado ou bloqueado. Confira o código ou solicite outro."));
 
         UserVerificationCode verificationCode = userVerificationCodeRepository
-                .findByUserIdAndPurpose(user.getId(), "PASSWORD_RESET")
-                .orElseThrow(() -> new InvalidCredentialsException("Invalid or expired password reset code."));
+                .findLockedByUserIdAndPurpose(user.getId(), "PASSWORD_RESET")
+                .orElseThrow(() -> new InvalidCredentialsException("Código inválido, expirado ou bloqueado. Confira o código ou solicite outro."));
 
         if (!verificationCode.getExpiresAt().isAfter(LocalDateTime.now())) {
             userVerificationCodeRepository.delete(verificationCode);
-            throw new InvalidCredentialsException("Invalid or expired password reset code.");
+            throw new InvalidCredentialsException("Código inválido, expirado ou bloqueado. Confira o código ou solicite outro.");
         }
 
         if (!passwordEncoder.matches(dto.getCode(), verificationCode.getCode())) {
-            throw new InvalidCredentialsException("Invalid or expired password reset code.");
+            verificationCode.recordFailedAttempt();
+            if (verificationCode.getFailedAttempts() >= MAX_CODE_ATTEMPTS) userVerificationCodeRepository.delete(verificationCode);
+            throw new InvalidCredentialsException("Código inválido, expirado ou bloqueado. Confira o código ou solicite outro.");
         }
 
         user.setPassword(passwordEncoder.encode(dto.getNewPassword()));
+        user.revokeSessions();
         userRepository.save(user);
         userVerificationCodeRepository.delete(verificationCode);
     }
