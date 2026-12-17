@@ -120,7 +120,7 @@ class ProductServiceTests {
     }
 
     @Test
-    void initialStockRecordsOnePurchaseAndIsIncludedInThePeriodBalance() {
+    void initialStockRecordsAnAdjustmentWithoutAffectingCashOrPurchases() {
         try (var fixture = new Fixture()) {
             var product = fixture.service.create(fixture.request(3, "12.50"));
             assertEquals(3, product.getStock());
@@ -146,15 +146,16 @@ class ProductServiceTests {
             when(sales.sumCompletedByUserAndPeriod(1L, from, to)).thenReturn(BigDecimal.ZERO);
             when(payments.sumByUserAndPeriod(1L, from, to)).thenReturn(BigDecimal.ZERO);
             when(bills.sumPaidByUserAndPeriod(1L, from, to)).thenReturn(BigDecimal.ZERO);
-            when(fixture.purchases.sumByUserAndPeriod(1L, from, to)).thenReturn(purchase.getTotalAmount());
+            when(fixture.purchases.sumByUserAndPeriod(1L, from, to)).thenReturn(BigDecimal.ZERO);
+            when(fixture.purchases.sumPurchasesByUserAndPeriod(1L, from, to)).thenReturn(BigDecimal.ZERO);
             var entries = mock(CashEntryRepository.class);
             when(entries.sumByUserAndPeriod(1L, from.toLocalDate(), to.toLocalDate())).thenReturn(BigDecimal.ZERO);
             var exits = mock(CashExitRepository.class);
             when(exits.sumByUserAndPeriod(1L, from.toLocalDate(), to.toLocalDate())).thenReturn(BigDecimal.ZERO);
             var dashboard = new DashboardService(sales, payments, fixture.purchases, bills, customers, fixture.auth, entries, exits);
             var summary = dashboard.getSummary(from, to);
-            assertEquals(new BigDecimal("37.50"), summary.getPurchased());
-            assertEquals(new BigDecimal("-37.50"), summary.getPeriodBalance());
+            assertEquals(BigDecimal.ZERO, summary.getPurchased());
+            assertEquals(BigDecimal.ZERO, summary.getPeriodBalance());
         }
     }
 

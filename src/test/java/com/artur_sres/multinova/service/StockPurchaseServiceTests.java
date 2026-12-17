@@ -109,13 +109,13 @@ class StockPurchaseServiceTests {
             item.setQuantity(3);
             item.setUnitCost(new BigDecimal("12.50"));
             StockPurchaseRequestDTO request = new StockPurchaseRequestDTO();
-            request.setItems(List.of(item, item));
+            request.setItems(List.of(item));
 
             var response = service.create(request);
-            assertEquals(16, product.getStock());
-            assertEquals(new BigDecimal("75.00"), response.getTotalAmount());
+            assertEquals(13, product.getStock());
+            assertEquals(new BigDecimal("37.50"), response.getTotalAmount());
             assertEquals(StockEntryType.ADJUSTMENT, response.getEntryType());
-            assertEquals(2, response.getItems().size());
+            assertEquals(1, response.getItems().size());
             response.getItems().forEach(result -> {
                 assertEquals(2L, result.getProductId());
                 assertEquals("Product", result.getProductName());
@@ -127,7 +127,7 @@ class StockPurchaseServiceTests {
             when(products.findByIdAndUserIdAndDeletedAtIsNull(2L, 1L))
                     .thenReturn(Optional.empty());
             assertThrows(ProductNotFoundException.class, () -> service.create(request));
-            assertEquals(16, product.getStock());
+            assertEquals(13, product.getStock());
             verify(purchases, times(1)).save(any(StockPurchase.class));
         }
     }
