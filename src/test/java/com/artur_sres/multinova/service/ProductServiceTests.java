@@ -51,7 +51,7 @@ class ProductServiceTests {
             });
             when(prices.save(any(Price.class))).thenAnswer(invocation -> {
                 Price price = invocation.getArgument(0);
-                when(prices.findFirstByProductIdOrderByCreatedAtDesc(2L)).thenReturn(Optional.of(price));
+                when(prices.findFirstByProductIdOrderByCreatedAtDescIdDesc(2L)).thenReturn(Optional.of(price));
                 return price;
             });
             when(purchases.save(any(StockPurchase.class))).thenAnswer(invocation -> {

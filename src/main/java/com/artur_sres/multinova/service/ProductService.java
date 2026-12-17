@@ -98,7 +98,7 @@ public class ProductService {
 
     private ProductResponseDTO toResponseDTO(Product product) {
         ProductResponseDTO response = productMapper.toResponseDTO(product);
-        Price price = priceRepository.findFirstByProductIdOrderByCreatedAtDesc(product.getId())
+        Price price = priceRepository.findFirstByProductIdOrderByCreatedAtDescIdDesc(product.getId())
                 .orElseThrow(() -> new PriceNotFoundException("Price not found."));
         response.setPurchasePrice(price.getPurchasePrice());
         response.setSalePrice(price.getSalePrice());

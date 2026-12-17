@@ -8,5 +8,5 @@ import java.util.Optional;
 
 public interface PriceRepository extends JpaRepository<Price, Long>  {
     List<Price> findByProductIdOrderByCreatedAtDesc(Long productId);
-    Optional<Price> findFirstByProductIdOrderByCreatedAtDesc(Long productId);
+    Optional<Price> findFirstByProductIdOrderByCreatedAtDescIdDesc(Long productId);
 }

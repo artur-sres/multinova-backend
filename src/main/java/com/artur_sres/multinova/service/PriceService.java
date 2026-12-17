@@ -76,7 +76,7 @@ public class PriceService {
     public PriceResponseDTO getCurrentPrice(Long productId) {
         Product product = getAuthorizedProduct(productId);
 
-        Price price = priceRepository.findFirstByProductIdOrderByCreatedAtDesc(product.getId())
+        Price price = priceRepository.findFirstByProductIdOrderByCreatedAtDescIdDesc(product.getId())
                 .orElseThrow(() -> new PriceNotFoundException("Price not found."));
 
         return priceMapper.toResponseDTO(price);
